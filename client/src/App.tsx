@@ -1,4 +1,3 @@
-
 import { deleteDoc, doc } from "firebase/firestore";
 const deleteTask = async (id: string) => {
   await deleteDoc(doc(db, "tasks", id));
@@ -30,6 +29,7 @@ import {
   query,
   where,
   onSnapshot,
+  serverTimestamp,
 } from "firebase/firestore";
 
 export default function App() {
@@ -40,7 +40,9 @@ export default function App() {
 
   const [task, setTask] = useState("");
   const [tasks, setTasks] = useState<any[]>([]);
-
+  const [editId, setEditId] = useState<string | null>(null);
+const [editText, setEditText] = useState("");
+  
   // 🔐 ログイン状態監視
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -71,17 +73,29 @@ export default function App() {
   }, [user]);
 
   // ➕ ToDo追加
-  const addTask = async () => {
+ const addTask = async () => {
     if (!task || !user) return;
 
     await addDoc(collection(db, "tasks"), {
       text: task,
       uid: user.uid,
       completed: false,
+      createdAt: serverTimestamp(),
     });
-
     setTask("");
   };
+
+const updateTask = async () => {
+  if (!editId) return;
+
+  await updateDoc(doc(db, "tasks", editId), {
+    text: editText,
+  });
+
+  setEditId(null);
+  setEditText("");
+};
+
 
   // 🔑 ログイン
   const login = async () => {
@@ -115,10 +129,18 @@ export default function App() {
   // 👤 未ログイン画面
   if (!user) {
     return (
-      <div style={{ textAlign: "center", marginTop: "100px" }}>
-        <h1>ログイン</h1>
+
+
+<div className="min-h-screen flex flex-col items-center justify-center bg-gray-100">
+  <div className="w-full max-w-sm p-6 bg-white rounded-xl shadow-md">
+
+
+
+     
+        <h1 className="text-2xl font-bold mb-6">ログイン</h1>
 
         <input
+        className="w-full border px-3 py-2 rounded mb-3"
           placeholder="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -127,44 +149,116 @@ export default function App() {
         <br /><br />
 
         <input
+         className="w-full border px-3 py-2 rounded mb-4"
           type="password"
           placeholder="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <br /><br />
+       <br /><br />
 
-        <button onClick={login}>ログイン</button>
-        <button onClick={signup}>新規登録</button>
+
+
+
+
+      <button 
+       className="w-full bg-blue-500 text-white py-2 rounded mb-2 hover:bg-blue-600"
+      onClick={login}>ログイン
+ 
+
+      </button>
+        <button 
+        className="w-full bg-gray-200 py-2 rounded hover:bg-gray-300"
+        onClick={signup}>新規登録</button>  
+      </div>
       </div>
     );
   }
 
   // ✅ ログイン後画面
   return (
-    <div style={{ textAlign: "center", marginTop: "100px" }}>
-      <h1>ToDoアプリ</h1>
+    <div className="min-h-screen flex justify-center bg-gradient-to-br from-blue-100 via-white to-purple-100">
+  <div className="w-full max-w-md mt-10 p-6 bg-white rounded-xl shadow-md">
+      <h1 className="mb-2 text-center text-4xl font-extrabold text-blue-600">✅ToDoアプリ</h1>
 
-      <p>ログイン中：{user.email}</p>
+      <p className="mb-6 text-center text-gray-500">ログイン中：{user.email}</p>
 
-      <button onClick={logout}>ログアウト</button>
+<p className="mb-4 text-center text-sm text-gray-500">
+  完了 {tasks.filter((t) => t.completed).length} / {tasks.length}
+</p>
 
-      <br /><br />
+<div className="flex justify-end mb-4">
+      <button 
+      className="mb-5 rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"
+      onClick={logout}>ログアウト</button>
+</div>
+      
 
+<div className="flex gap-2 mb-4">
       <input
+      onKeyDown={(e) => {
+  if (e.key === "Enter") {
+    addTask();
+  }
+}}
+        className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
         value={task}
         onChange={(e) => setTask(e.target.value)}
         placeholder="タスクを入力"
       />
 
-      <button onClick={addTask}>追加</button>
+
+
+
+
+      <button 
+      className="bg-blue-500 text-white px-4 rounded-lg hover:bg-blue-600"
+      onClick={addTask}>追加</button>
+
+</div>
+
+
+{editId && (
+  <div className="mb-4 flex gap-2">
+    <input
+      className="flex-1 rounded-lg border border-gray-300 px-4 py-2"
+      value={editText}
+      onChange={(e) => setEditText(e.target.value)}
+    />
+
+    <button
+      onClick={updateTask}
+      className="rounded-lg bg-green-500 px-4 py-2 text-white hover:bg-green-600"
+    >
+      更新
+    </button>
+
+    <button
+      onClick={() => setEditId(null)}
+      className="rounded-lg bg-gray-400 px-4 py-2 text-white"
+    >
+      キャンセル
+    </button>
+  </div>
+)}
+
+
 
       <ul>
        {tasks.map((t) => (
-  <li key={t.id} style={{ display: "flex", gap: "10px" }}>
+  <li key={t.id} 
+  className="mb-4 
+  flex items-center justify-between
+  rounded-2xl 
+  border border-gray-100 
+  bg-white p-4 shadow-md 
+  transition-all 
+  hover:-translate-y-1 
+  hover:shadow-xl">
     
     <span
+     className={t.completed ? "text-gray-400 line-through" : "text-gray-800"}
       style={{
         textDecoration: t.completed ? "line-through" : "none",
       }}
@@ -172,17 +266,56 @@ export default function App() {
       {t.text}
     </span>
 
-    <button onClick={() => toggleTask(t.id, t.completed)}>
+<span className="text-xs text-gray-400">
+    {t.createdAt?.toDate?.().toLocaleString()}
+  </span>
+
+<div className="flex gap-2">
+    <button 
+    className={`rounded-lg px-3 py-1 text-white ${
+    t.completed
+      ? "bg-yellow-500 hover:bg-yellow-600"
+      : "bg-green-500 hover:bg-green-600"
+  }`}
+    onClick={() => toggleTask(t.id, t.completed)}>
       {t.completed ? "未完了に戻す" : "完了"}
     </button>
 
-    <button onClick={() => deleteTask(t.id)}>
+
+
+<button
+  className="rounded-lg bg-blue-500 px-3 py-1 text-white hover:bg-blue-600"
+  onClick={() => {
+    setEditId(t.id);
+    setEditText(t.text);
+  }}
+>
+  編集
+</button>
+
+
+
+    <button 
+    className="rounded-lg bg-red-500 px-3 py-1 text-white hover:bg-red-600"
+    onClick={() => deleteTask(t.id)}>
       削除
     </button>
-
+</div>
   </li>
 ))}
       </ul>
     </div>
+    </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
