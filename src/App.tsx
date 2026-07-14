@@ -469,6 +469,7 @@ filter === "active"
 flex
 flex-col
 sm:flex-row
+items-stretch
 gap-3
 mb-6
 bg-blue-50
@@ -488,7 +489,16 @@ rounded-3xl
       />
       <input
   type="date"
-  className="w-full sm:w-auto rounded-lg border border-gray-300 px-3 py-2"
+  className="
+w-full
+sm:w-auto
+rounded-lg
+bg-blue-500
+px-4
+py-2
+text-white
+hover:bg-blue-600
+"
   value={dueDate}
   onChange={(e) => setDueDate(e.target.value)}
 />
